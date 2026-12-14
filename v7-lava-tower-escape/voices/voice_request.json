@@ -1,6 +1,6 @@
 {
  "out_dir": "v7-lava-tower-escape/voices",
- "model": "sonic-2",
+ "model": "sonic-latest",
  "lines": [
   {
    "id": "N1",

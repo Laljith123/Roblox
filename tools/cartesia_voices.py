@@ -47,7 +47,7 @@ def main(req_path):
         json.dump(voices, open(os.path.join(out, "voices.json"), "w"), indent=1)
         status["results"]["voices"] = len(voices)
     for ln in req.get("lines", []):
-        body = {"model_id": req.get("model", "sonic-2"), "transcript": ln["text"],
+        body = {"model_id": req.get("model", "sonic-latest"), "transcript": ln["text"],
                 "voice": {"mode": "id", "id": ln["voice"]}, "language": "en",
                 "output_format": {"container": "mp3", "sample_rate": 44100, "bit_rate": 128000}}
         if ln.get("speed"): body["speed"] = ln["speed"]
