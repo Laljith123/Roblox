@@ -1,0 +1,7 @@
+*.mp4
+*.png
+*.jpg
+*.wav
+*.blend
+*.npz
+__pycache__/
