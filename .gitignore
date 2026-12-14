@@ -1,7 +1,8 @@
-*.mp4
 *.png
 *.jpg
 *.wav
 *.blend
 *.npz
 __pycache__/
+*.mp4
+!v7-lava-tower-escape/lava-tower-escape-v7.mp4
