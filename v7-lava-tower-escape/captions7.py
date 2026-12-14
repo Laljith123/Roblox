@@ -1,7 +1,7 @@
 import json, re, numpy as np, os
 from PIL import Image, ImageDraw, ImageFont
 W, H = 1080, 1920
-TL = json.load(open('/home/user/audio7/timeline.json'))
+TL = json.load(open('/home/user/audio7/timeline_cart.json'))
 F = '/usr/share/fonts/opentype/inter/Inter-Black.otf'
 font = ImageFont.truetype(F, 74); font_big = ImageFont.truetype(F, 82)
 COLS = {'N': (255, 255, 255), 'M': (90, 200, 255), 'Z': (255, 120, 210), 'G': (255, 80, 60)}
