@@ -11,6 +11,9 @@ on:
     inputs:
       tag:
         description: Release tag to publish (an existing release with this tag gets its files replaced)
+        default: v7.1-hd
+      voices_from:
+        description: Reuse the voice MP3s from this release instead of making new ones with Cartesia (leave empty to make new voices, which uses Cartesia credits)
         default: v7-hd
       samples:
         description: Render samples per pixel (higher is cleaner and slower)
@@ -36,7 +39,24 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
           pip install -q $PY_DEPS
       - run: bash $V7/ci/setup_paths.sh
+      - name: Reuse the voices from an earlier release
+        if: ${{ inputs.voices_from != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM: ${{ inputs.voices_from }}
+        run: |
+          mkdir -p /tmp/cartesia
+          gh release download "$FROM" --repo "$GITHUB_REPOSITORY" --pattern voices-mp3.zip --dir /tmp/rel
+          unzip -q -o /tmp/rel/voices-mp3.zip -d /tmp/cartesia
+          python3 - <<'PY'
+          import json, os, sys
+          r = json.load(open('v7-lava-tower-escape/voices/voice_request.json'))
+          miss = [l['id'] for l in r['lines'] if not os.path.exists(f"/tmp/cartesia/{l['id']}.mp3")]
+          if miss: sys.exit('The release is missing these voice files: ' + ', '.join(miss))
+          print('reusing', len(r['lines']), 'voice lines')
+          PY
       - name: Make the voices with Cartesia
+        if: ${{ inputs.voices_from == '' }}
         env:
           CARTESIA_API_KEY: ${{ secrets.CARTESIA_API_KEY }}
         run: |
@@ -198,10 +218,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
         run: |
-          NOTES="Lava Tower Escape v7, full HD 1080x1920, 45 s, with Cartesia voices. Rendered in Blender by the workflow run ${{ github.run_number }}. Also includes a 720x1280 phone copy, the voice MP3s and a contact sheet."
+          NOTES="Lava Tower Escape ($TAG), full HD 1080x1920, 45 s, with Cartesia voices. Rendered in Blender by the workflow run ${{ github.run_number }}. Also includes a 720x1280 phone copy, the voice MP3s and a contact sheet."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" /tmp/out/* --clobber
           else
-            gh release create "$TAG" /tmp/out/* --title "Lava Tower Escape v7 (full HD)" --notes "$NOTES" --target "$GITHUB_SHA"
+            gh release create "$TAG" /tmp/out/* --title "Lava Tower Escape $TAG (full HD)" --notes "$NOTES" --target "$GITHUB_SHA"
           fi
           gh release view "$TAG" --json url --jq .url

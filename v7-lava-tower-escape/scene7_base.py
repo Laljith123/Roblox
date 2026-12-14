@@ -239,7 +239,7 @@ class Char:
             for side in (1, -1):
                 box(name + '_cup', (0.30, 0.12, 0.34), (-0.02, side * 0.42, hc[2] + 0.02), M['headset'], s.neck, bevel=0.04)
                 box(name + '_cupglow', (0.18, 0.02, 0.18), (-0.02, side * 0.485, hc[2] + 0.02), M['teal'], s.neck, bevel=0.0)
-            box(name + '_mic', (0.30, 0.05, 0.05), (0.18, 0.44, hc[2] - 0.16), M['headset'], s.neck, bevel=0.0)
+            # v7.1: mic boom removed (read as a stray stick by his face)
         else:
             box(name + '_hair', (0.80, 0.80, 0.18), (-0.02, 0, hc[2] + 0.33), hair, s.neck, bevel=0.04)
             box(name + '_fringe', (0.12, 0.80, 0.14), (0.36, 0, hc[2] + 0.27), hair, s.neck, bevel=0.03)

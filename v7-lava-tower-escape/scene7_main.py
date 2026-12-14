@@ -422,7 +422,7 @@ bake(gi.hip, 'rotation_euler', 1, glean + 0.01 * np.sin(T * 1.1))
 # reaching arm: damped track toward a target that sweeps in over the kids
 reach = empty('reach_tgt', (0, 25.5, 37.5))
 wr_ = smooth(ramp(T, 39.8, 41.6))
-bake_vec(reach, 'location', np.c_[5.5 + 7 * (1 - wr_), 24.5 + 9 * (1 - wr_), 34.0 + 9 * (1 - wr_)])
+bake_vec(reach, 'location', np.c_[-9.5 - 3.5 * (1 - wr_), 24.5 + 9.0 * (1 - wr_), 29.5 + 13.0 * (1 - wr_)])  # v7.1: left of his face, low by the kids
 con = gi.arms[1].constraints.new('DAMPED_TRACK'); con.target = reach; con.track_axis = 'TRACK_NEGATIVE_Z'
 for t_, v_ in ((0, 0.0), (39.7, 0.0), (40.9, 1.0), (DUR, 1.0)):
     con.influence = v_; con.keyframe_insert('influence', frame=timemap.frame_of(t_) + 1)
