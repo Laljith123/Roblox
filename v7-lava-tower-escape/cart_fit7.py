@@ -1,7 +1,9 @@
 # fit the Cartesia lines into the v7 timing (slots fixed by the rendered lip-sync)
-import json, subprocess, numpy as np, soundfile as sf
+import os, json, subprocess, numpy as np, soundfile as sf
 L = json.load(open('/home/user/audio7/timeline.json'))
-SRC = '/home/claude/roblox/v7-lava-tower-escape/voices'
+os.makedirs('/home/user/audio7/cart', exist_ok=True)
+import os
+SRC = os.environ.get('CART_SRC', '/home/claude/roblox/v7-lava-tower-escape/voices')
 order = sorted(L, key=lambda k: L[k]['start'])
 for i, k in enumerate(order):
     v = L[k]; sr = v['sr']

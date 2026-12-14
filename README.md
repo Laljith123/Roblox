@@ -25,3 +25,15 @@ Built entirely with free tools in the cloud:
 7. `captions7.py` makes the word-by-word captions and `assemble7.sh` puts everything into the MP4.
 
 The scripts use absolute paths from the machine they were written on (`/home/user/...`), so change those paths before running them elsewhere.
+
+## Full HD render and release on GitHub
+
+The workflow **v7 full HD render and release** (`.github/workflows/v7-full-hd.yml`) does the whole job on GitHub's machines. It only runs when you start it:
+
+1. Open the **Actions** tab, pick **v7 full HD render and release**, and press **Run workflow**. The defaults are tag `v7-hd` and 8 render samples.
+2. It makes fresh Cartesia voice MP3s with the `CARTESIA_API_KEY` secret (this uses Cartesia credits each run).
+3. It builds the scene and renders all 1080 frames at 1080x1920, split across 20 jobs at once.
+4. It checks every frame for missing, blank, white or black frames and stops before the release if it finds one.
+5. It mixes voices, music and sound, adds captions, and publishes a release with the full HD MP4, a 720x1280 phone copy, a zip of the voice MP3s and a contact sheet.
+
+Running it again with the same tag replaces the files on that release.

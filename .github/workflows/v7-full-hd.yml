@@ -1,0 +1,207 @@
+name: v7 full HD render and release
+
+# Makes Lava Tower Escape v7 end to end in full HD (1080x1920) and publishes it as a release:
+#   1. voices   - Cartesia MP3s with the CARTESIA_API_KEY secret, fitted to the story timing
+#   2. scene    - builds the Blender scene with lip-sync from those voices
+#   3. render   - renders the frames in parallel chunks and adds the effects
+#   4. finish   - glitch check, music + sound + voices mix, captions, MP4, release
+# Runs only when you press "Run workflow" in the Actions tab.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish (an existing release with this tag gets its files replaced)
+        default: v7-hd
+      samples:
+        description: Render samples per pixel (higher is cleaner and slower)
+        default: '8'
+
+permissions:
+  contents: write
+
+env:
+  V7: v7-lava-tower-escape
+  PY_DEPS: numpy soundfile pillow opencv-python-headless
+
+jobs:
+  voices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Install tools
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+          pip install -q $PY_DEPS
+      - run: bash $V7/ci/setup_paths.sh
+      - name: Make the voices with Cartesia
+        env:
+          CARTESIA_API_KEY: ${{ secrets.CARTESIA_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json
+          r = json.load(open('v7-lava-tower-escape/voices/voice_request.json'))
+          r['out_dir'] = '/tmp/cartesia'; r.pop('list_voices', None)
+          json.dump(r, open('/tmp/voice_request.json', 'w'))
+          PY
+          python3 tools/cartesia_voices.py /tmp/voice_request.json
+          python3 - <<'PY'
+          import json, sys
+          s = json.load(open('/tmp/cartesia/status.json'))
+          bad = {k: v for k, v in s['results'].items() if v != 'ok'}
+          if not s['key_present']: sys.exit('The CARTESIA_API_KEY secret is missing in this repo.')
+          if bad: sys.exit('Cartesia failed for: ' + json.dumps(bad))
+          print('all', len(s['results']), 'voice lines made')
+          PY
+      - name: Fit the voices into the story timing
+        run: |
+          CART_SRC=/tmp/cartesia python3 /home/user/scripts/cart_fit7.py
+          python3 /home/user/scripts/cart_timeline7.py
+          cp /tmp/cartesia/*.mp3 /home/user/audio7/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voices
+          path: |
+            /home/user/audio7/*.wav
+            /home/user/audio7/*.mp3
+            /home/user/audio7/timeline.json
+            /home/user/audio7/timeline_cart.json
+
+  scene:
+    needs: voices
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Install Blender (bpy)
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1
+          pip install -q bpy==5.0.1 $PY_DEPS
+      - uses: actions/download-artifact@v4
+        with: { name: voices, path: /tmp/voices }
+      - run: |
+          bash $V7/ci/setup_paths.sh
+          cp /tmp/voices/* /home/user/audio7/
+      - name: Build the scene
+        run: |
+          cd /home/user/scripts
+          BLEND=/home/user/render/scene_v7.blend python3 build7.py
+          python3 export_anchors7.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scene
+          path: |
+            /home/user/render/scene_v7.blend
+            /home/user/render/v7_cam.npz
+            /home/user/render/v7_paths.npz
+            /home/user/render/anchors7.npz
+            /home/user/audio7/events.json
+
+  render:
+    needs: scene
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: true
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Install Blender (bpy) and effects tools
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1
+          pip install -q bpy==5.0.1 $PY_DEPS
+      - uses: actions/download-artifact@v4
+        with: { name: voices, path: /tmp/voices }
+      - uses: actions/download-artifact@v4
+        with: { name: scene, path: /tmp/scene }
+      - run: |
+          bash $V7/ci/setup_paths.sh
+          cp /tmp/voices/* /home/user/audio7/
+          find /tmp/scene -name '*.json' -exec cp {} /home/user/audio7/ \;
+          find /tmp/scene \( -name '*.blend' -o -name '*.npz' \) -exec cp {} /home/user/render/ \;
+          ls -la /home/user/render /home/user/audio7/events.json
+      - name: Render full HD frames
+        run: |
+          N=54; F0=$(( ${{ matrix.chunk }} * N + 1 )); F1=$(( F0 + N - 1 )); [ $F1 -gt 1080 ] && F1=1080
+          echo "F0=$F0" >> $GITHUB_ENV; echo "F1=$F1" >> $GITHUB_ENV
+          cd /home/user/scripts
+          BLEND=/home/user/render/scene_v7.blend RW=1080 RH=1920 SPP=${{ inputs.samples }} python3 render_range7.py -- $F0 $F1 $(nproc)
+      - name: Add effects, timer and pop-up text
+        run: |
+          cd /home/user/scripts
+          FR=$(seq $((F0 - 1)) $((F1 - 1)))
+          ANCH=anchors7.npz python3 vfx7.py 0 1 $(echo "$FR" | awk 'NR%2==1') &
+          ANCH=anchors7.npz python3 vfx7.py 0 1 $(echo "$FR" | awk 'NR%2==0') &
+          wait
+          ls /home/user/render/frames_vfx7 | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.chunk }}
+          path: /home/user/render/frames_vfx7/*.jpg
+          compression-level: 0
+
+  finish:
+    needs: [voices, scene, render]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Install tools
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+          pip install -q $PY_DEPS
+      - uses: actions/download-artifact@v4
+        with: { name: voices, path: /tmp/voices }
+      - uses: actions/download-artifact@v4
+        with: { name: scene, path: /tmp/scene }
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'frames-*', path: /tmp/frames, merge-multiple: true }
+      - run: |
+          bash $V7/ci/setup_paths.sh
+          cp /tmp/voices/* /home/user/audio7/
+          find /tmp/scene -name '*.json' -exec cp {} /home/user/audio7/ \;
+          find /tmp/scene -name '*.npz' -exec cp {} /home/user/render/ \;
+          find /tmp/frames -name '*.jpg' -exec cp {} /home/user/render/frames_vfx7/ \;
+      - name: Glitch check on every frame
+        run: python3 /home/user/scripts/check_frames7.py 1080
+      - name: Mix music, sound effects and voices
+        run: cd /home/user/scripts && python3 audio7.py
+      - name: Make captions and the MP4
+        run: |
+          cd /home/user/scripts && python3 captions7.py
+          mkdir -p /tmp/out
+          bash /home/user/scripts/assemble7.sh /tmp/out/lava-tower-escape-v7-fullhd.mp4 1 1080
+          for p in 1 2; do
+            if [ $p = 1 ]; then OUTA="-an -f mp4 /dev/null"; else OUTA="-c:a aac -b:a 160k -movflags +faststart /tmp/out/lava-tower-escape-v7-phone.mp4"; fi
+            ffmpeg -v error -y -i /tmp/out/lava-tower-escape-v7-fullhd.mp4 -vf scale=720:1280:flags=lanczos -c:v libx264 -preset slow -b:v 2600k -maxrate 3200k -bufsize 5200k -pass $p -passlogfile /tmp/p7 $OUTA
+          done
+          cp /home/user/audio7/*.mp3 /tmp/out/ 2>/dev/null || true
+          (cd /tmp/out && zip -q voices-mp3.zip *.mp3 && rm -f *.mp3)
+          ffprobe -v error -show_entries format=duration,size:stream=width,height -of compact /tmp/out/lava-tower-escape-v7-fullhd.mp4
+          ffmpeg -v error -y -i /tmp/out/lava-tower-escape-v7-fullhd.mp4 -vf "fps=1,scale=180:320,tile=9x5" -frames:v 1 /tmp/out/contact-sheet.jpg
+          ls -la /tmp/out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: /tmp/out/*
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          NOTES="Lava Tower Escape v7, full HD 1080x1920, 45 s, with Cartesia voices. Rendered in Blender by the workflow run ${{ github.run_number }}. Also includes a 720x1280 phone copy, the voice MP3s and a contact sheet."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" /tmp/out/* --clobber
+          else
+            gh release create "$TAG" /tmp/out/* --title "Lava Tower Escape v7 (full HD)" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
+          gh release view "$TAG" --json url --jq .url
