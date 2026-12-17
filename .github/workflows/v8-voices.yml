@@ -1,0 +1,37 @@
+name: v8 Whistle Town voices
+
+# Makes the Cartesia voice lines for Whistle Town (v8) from v8-whistle-town/voices/lines.json
+# with the CARTESIA_API_KEY secret, and commits the MP3s to v8-whistle-town/voices/cartesia/.
+# Runs only when you press "Run workflow" in the Actions tab.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  voices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the voices with Cartesia
+        env:
+          CARTESIA_API_KEY: ${{ secrets.CARTESIA_API_KEY }}
+        run: |
+          python3 tools/cartesia_voices.py v8-whistle-town/voices/lines.json
+          python3 - <<'PY'
+          import json, sys
+          s = json.load(open('v8-whistle-town/voices/cartesia/status.json'))
+          if not s['key_present']: sys.exit('The CARTESIA_API_KEY secret is missing in this repo.')
+          bad = {k: v for k, v in s['results'].items() if v != 'ok'}
+          if bad: sys.exit('Cartesia failed for: ' + json.dumps(bad))
+          print('all', len(s['results']), 'voice lines made')
+          PY
+      - name: Commit the MP3s
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add v8-whistle-town/voices/cartesia
+          git diff --cached --quiet || git commit -m "Whistle Town: Cartesia voice lines"
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done

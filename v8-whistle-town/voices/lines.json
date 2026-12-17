@@ -1,0 +1,108 @@
+{
+ "out_dir": "v8-whistle-town/voices/cartesia",
+ "model": "sonic-latest",
+ "lines": [
+  {
+   "id": "N1",
+   "voice": "dbfa416f-d5c3-4006-854b-235ef6bdf4fd",
+   "text": "In this town, nobody is allowed to whistle.",
+   "speed": "fast"
+  },
+  {
+   "id": "N2",
+   "voice": "dbfa416f-d5c3-4006-854b-235ef6bdf4fd",
+   "text": "Not a song. Not a tune. Not even once.",
+   "speed": "fast"
+  },
+  {
+   "id": "N3",
+   "voice": "dbfa416f-d5c3-4006-854b-235ef6bdf4fd",
+   "text": "Because every time someone whistles, the mountain moves.",
+   "speed": "fast"
+  },
+  {
+   "id": "N4",
+   "voice": "dbfa416f-d5c3-4006-854b-235ef6bdf4fd",
+   "text": "They call it the Sleeper. Three hundred years ago, it sat on the far side of the valley.",
+   "speed": "fast"
+  },
+  {
+   "id": "N5",
+   "voice": "dbfa416f-d5c3-4006-854b-235ef6bdf4fd",
+   "text": "Now its knee is right behind the church.",
+   "speed": "fast"
+  },
+  {
+   "id": "N6",
+   "voice": "dbfa416f-d5c3-4006-854b-235ef6bdf4fd",
+   "text": "Milo was new in town. And Milo didn't believe a word of it.",
+   "speed": "fast"
+  },
+  {
+   "id": "M1",
+   "voice": "2d5b8c3a-116c-4741-acaf-ba4fa289eba2",
+   "text": "It's just a rock!",
+   "speed": "fast"
+  },
+  {
+   "id": "N7",
+   "voice": "dbfa416f-d5c3-4006-854b-235ef6bdf4fd",
+   "text": "So that night, he climbed the clock tower, and took a deep breath...",
+   "speed": "fast"
+  },
+  {
+   "id": "N8",
+   "voice": "dbfa416f-d5c3-4006-854b-235ef6bdf4fd",
+   "text": "and whistled.",
+   "speed": "fast"
+  },
+  {
+   "id": "N9",
+   "voice": "dbfa416f-d5c3-4006-854b-235ef6bdf4fd",
+   "text": "Nothing happened.",
+   "speed": "fast"
+  },
+  {
+   "id": "N10",
+   "voice": "dbfa416f-d5c3-4006-854b-235ef6bdf4fd",
+   "text": "Then the clock stopped.",
+   "speed": "fast"
+  },
+  {
+   "id": "N11",
+   "voice": "dbfa416f-d5c3-4006-854b-235ef6bdf4fd",
+   "text": "And the whole valley tilted.",
+   "speed": "fast"
+  },
+  {
+   "id": "G1",
+   "voice": "a2364c9d-1fe3-4553-9eff-100c4fe5ffc8",
+   "text": "You fool! That's not his knee. That's his thumb.",
+   "speed": "fast"
+  },
+  {
+   "id": "N12",
+   "voice": "dbfa416f-d5c3-4006-854b-235ef6bdf4fd",
+   "text": "Because the town was never next to the giant.",
+   "speed": "fast"
+  },
+  {
+   "id": "N13",
+   "voice": "dbfa416f-d5c3-4006-854b-235ef6bdf4fd",
+   "text": "It was sitting in his hand.",
+   "speed": "fast"
+  },
+  {
+   "id": "N14",
+   "voice": "dbfa416f-d5c3-4006-854b-235ef6bdf4fd",
+   "text": "And now, he was awake.",
+   "speed": "fast"
+  },
+  {
+   "id": "N15",
+   "voice": "dbfa416f-d5c3-4006-854b-235ef6bdf4fd",
+   "text": "And then... he whistled back.",
+   "speed": "fast"
+  }
+ ]
+}
