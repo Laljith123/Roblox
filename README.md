@@ -37,3 +37,17 @@ The workflow **v7 full HD render and release** (`.github/workflows/v7-full-hd.ym
 5. It mixes voices, music and sound, adds captions, and publishes a release with the full HD MP4, a 720x1280 phone copy, a zip of the voice MP3s and a contact sheet.
 
 Running it again with the same tag replaces the files on that release.
+
+## v8: Whistle Town (narrated giant mystery)
+
+A 46-second narrated short: a town where nobody may whistle, a new kid who does, and the twist that the whole town sits in a sleeping giant's hand. Source is in `v8-whistle-town/` (Blender scene, shots, timing, sound mix and captions are all made by the scripts there).
+
+**To make the full HD video and the release:** open the **Actions** tab, pick **v8 Whistle Town full HD render and release**, and press **Run workflow**.
+
+- **tag**: release name, default `v8-hd`.
+- **voices**: `cartesia` uses the MP3s made by the **v8 Whistle Town voices** workflow if you ran it, otherwise it makes them now with the `CARTESIA_API_KEY` secret. `kokoro` uses the free voices kept in the repo.
+- **samples**: render quality, default 12.
+
+It renders 1098 frames at 1080x1920 and 24 fps in 20 jobs at once, checks every frame, mixes the sound to -14 LUFS, and publishes the full HD MP4, a 720x1280 phone copy, the voice MP3s and a contact sheet.
+
+If the render jobs finished but a later step failed, run **v8 Whistle Town finish from frames** with that run's ID instead of starting over.

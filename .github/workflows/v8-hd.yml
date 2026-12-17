@@ -1,0 +1,118 @@
+name: v8 Whistle Town full HD render and release
+
+# Makes "Whistle Town" end to end in full HD (1080x1920, 24 fps) and publishes it as a release:
+#   1. prep    - voices, timing, textures and the full Blender scene
+#   2. render  - 20 parallel jobs, each a share of the frames, in small Blender batches, then captions
+#   3. finish  - glitch check on every frame, music + sound + voices mix, MP4, phone copy, release
+# Runs only when you press "Run workflow" in the Actions tab.
+# If a render job fails, use "v8 Whistle Town finish from frames" instead of re-running failed jobs.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (an existing release with this tag gets its files replaced)
+        default: v8-hd
+      voices:
+        description: cartesia (uses committed Cartesia MP3s, or makes them with the CARTESIA_API_KEY secret) or kokoro (free voices)
+        type: choice
+        options: [cartesia, kokoro]
+        default: cartesia
+      samples:
+        description: Render samples per pixel (higher is cleaner and slower)
+        default: '12'
+
+permissions:
+  contents: write
+
+env:
+  V8: v8-whistle-town
+  W: ${{ github.workspace }}/w
+  FPS: '24'
+  BLENDER_LIBS: libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1
+
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Install tools
+        run: |
+          bash $V8/ci/apt.sh ffmpeg $BLENDER_LIBS
+          bash $V8/ci/pip.sh bpy==5.0.1 numpy pillow soundfile
+      - name: Voices
+        env:
+          CARTESIA_API_KEY: ${{ secrets.CARTESIA_API_KEY }}
+        run: bash $V8/ci/voices.sh ${{ inputs.voices }} $W/voices
+      - name: Timing from the voices
+        run: python3 $V8/scripts/timeline.py $W/voices mp3 $W/timeline.json
+      - name: Textures and the full scene
+        run: |
+          python3 $V8/scripts/textures.py $W/tex $V8/data/Inter-Black.otf
+          TEX=$W/tex BLEND=$W/scene.blend python3 $V8/scripts/build.py
+          ls -la $W
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prep
+          path: |
+            ${{ github.workspace }}/w/scene.blend
+            ${{ github.workspace }}/w/timeline.json
+            ${{ github.workspace }}/w/voices/*.mp3
+
+  render:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Install Blender (bpy)
+        run: |
+          bash $V8/ci/apt.sh $BLENDER_LIBS
+          bash $V8/ci/pip.sh bpy==5.0.1 numpy pillow soundfile
+      - uses: actions/download-artifact@v4
+        with: { name: prep, path: '${{ github.workspace }}/w' }
+      - name: Render this chunk's frames and add captions
+        run: bash $V8/ci/render_chunk.sh $W ${{ matrix.chunk }} 20 $FPS 1080 1920 ${{ inputs.samples }} 12
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.chunk }}
+          path: |
+            ${{ github.workspace }}/w/post/*.jpg
+            ${{ github.workspace }}/w/post/*.json
+          compression-level: 0
+
+  finish:
+    needs: [prep, render]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Install tools
+        run: |
+          bash $V8/ci/apt.sh ffmpeg zip
+          bash $V8/ci/pip.sh numpy pillow soundfile
+      - uses: actions/download-artifact@v4
+        with: { name: prep, path: '${{ github.workspace }}/w' }
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'frames-*', path: '${{ github.workspace }}/w/post', merge-multiple: true }
+      - name: Glitch check, mix, MP4 and phone copy
+        run: bash $V8/ci/finish.sh $W $FPS $W/out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: ${{ github.workspace }}/w/out/*
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: bash $V8/ci/release.sh "$TAG" $W/out "${{ inputs.voices }}" "${{ github.run_number }}"
