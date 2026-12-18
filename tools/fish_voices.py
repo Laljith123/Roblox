@@ -1,0 +1,64 @@
+"""Make voice lines with Fish Audio (free model s3-pro-free by default).
+
+usage: python3 fish_voices.py LINES.json OUT_DIR
+LINES.json is the same lines file the Cartesia tool uses ({"lines": [{"id", "text", "speed"?}]});
+the voice ids in it are ignored: every line uses one Fish Audio voice.
+Environment:
+  FISH_AUDIO_API_KEY (or FISH_API_KEY)  the API key, from a GitHub Actions secret; never printed
+  FISH_VOICE_ID   voice model id (default: the "roblox rant" community voice)
+  FISH_MODEL      TTS model (default s3-pro-free)
+  FISH_SPEED      speaking speed for lines marked "fast" (default 1.1; other lines 1.0)
+Writes ID.mp3 for each line and status.json ({"key_present", "voice", "model", "results": {id: "ok" | "error ..."}}).
+"""
+import json, os, sys, time, urllib.request, urllib.error
+
+API = os.environ.get("FISH_API_URL", "https://api.fish.audio") + "/v1/tts"
+KEY = os.environ.get("FISH_AUDIO_API_KEY") or os.environ.get("FISH_API_KEY") or ""
+VOICE = os.environ.get("FISH_VOICE_ID") or "b5868a2979e24e7c8e43a49af1630077"   # "roblox rant"
+MODEL = os.environ.get("FISH_MODEL") or "s3-pro-free"
+FAST = float(os.environ.get("FISH_SPEED") or 1.1)
+
+
+def tts(text, speed):
+    body = {"text": text, "reference_id": VOICE, "format": "mp3", "mp3_bitrate": 192, "latency": "normal",
+            "normalize": True, "prosody": {"speed": speed, "volume": 0}}
+    req = urllib.request.Request(API, data=json.dumps(body).encode(), method="POST", headers={
+        "Authorization": "Bearer " + KEY, "Content-Type": "application/json", "model": MODEL})
+    try:
+        with urllib.request.urlopen(req, timeout=180) as r:
+            return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()[:300]
+    except Exception as e:
+        return 0, type(e).__name__.encode()
+
+
+def main(lines_path, out):
+    os.makedirs(out, exist_ok=True)
+    lines = json.load(open(lines_path))["lines"]
+    st = {"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "key_present": bool(KEY),
+          "voice": VOICE, "model": MODEL, "results": {}}
+    failed = False
+    if KEY:
+        for ln in lines:
+            speed = FAST if ln.get("speed") == "fast" else 1.0
+            if failed:                          # one line already failed after retries: don't wait out the rest
+                st["results"][ln["id"]] = "skipped after an earlier error"; continue
+            for attempt in range(5):            # free tier: fair-use slowdowns and busy servers get retried
+                code, data = tts(ln["text"], speed)
+                if code == 200 and len(data) > 1000: break
+                if code in (400, 401, 402, 403, 404, 422): break
+                time.sleep(5 * 2 ** attempt)
+            if code == 200 and len(data) > 1000:
+                open(os.path.join(out, ln["id"] + ".mp3"), "wb").write(data)
+                st["results"][ln["id"]] = "ok"
+            else:
+                failed = True
+                st["results"][ln["id"]] = f"error {code}: {data[:200].decode('utf-8', 'replace')}"
+            print(ln["id"], st["results"][ln["id"]], flush=True)
+            time.sleep(1.0)
+    json.dump(st, open(os.path.join(out, "status.json"), "w"), indent=1)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])

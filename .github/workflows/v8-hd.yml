@@ -3,7 +3,7 @@ name: v8 full HD render and release
 # Makes "Whistle Town" end to end in full HD (1080x1920, 24 fps) and publishes it as a release:
 #   1. prep    - voices, timing, textures and the full Blender scene
 #   2. render  - 20 parallel jobs, each a share of the frames, in small Blender batches, then captions
-#   3. finish  - glitch check on every frame, music + sound + voices mix, MP4, phone copy, release
+#   3. finish  - glitch check on every frame, music (music/dark-pulse.mp3) + sound + voices mix, MP4, phone copy, release
 # Runs only when you press "Run workflow" in the Actions tab.
 # If a render job fails, use "v8 finish from frames" instead of re-running failed jobs.
 on:
@@ -13,10 +13,10 @@ on:
         description: Release tag (an existing release with this tag gets its files replaced)
         default: v8-hd
       voices:
-        description: cartesia (uses committed Cartesia MP3s, or makes them with the CARTESIA_API_KEY secret) or kokoro (free voices)
+        description: fish (Fish Audio "roblox rant" voice, FISH_AUDIO_API_KEY secret), cartesia (CARTESIA_API_KEY secret) or kokoro (free voices). Uses the MP3s from "v8 voices" if there, otherwise makes them.
         type: choice
-        options: [cartesia, kokoro]
-        default: cartesia
+        options: [fish, cartesia, kokoro]
+        default: fish
       samples:
         description: Render samples per pixel (higher is cleaner and slower)
         default: '12'
@@ -44,6 +44,8 @@ jobs:
           bash $V8/ci/pip.sh bpy==5.0.1 numpy pillow soundfile
       - name: Voices
         env:
+          FISH_AUDIO_API_KEY: ${{ secrets.FISH_AUDIO_API_KEY }}
+          FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
           CARTESIA_API_KEY: ${{ secrets.CARTESIA_API_KEY }}
         run: bash $V8/ci/voices.sh ${{ inputs.voices }} $W/voices
       - name: Timing from the voices

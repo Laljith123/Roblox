@@ -1,10 +1,18 @@
 name: v8 voices
 
-# Makes the Cartesia voice lines for Whistle Town (v8) from v8-whistle-town/voices/lines.json
-# with the CARTESIA_API_KEY secret, and commits the MP3s to v8-whistle-town/voices/cartesia/.
+# Makes the voice lines from v8-whistle-town/voices/lines.json and commits the MP3s
+# to v8-whistle-town/voices/<provider>/, where the HD workflow picks them up.
+#   fish     - Fish Audio, voice "roblox rant", free model s3-pro-free, secret FISH_AUDIO_API_KEY
+#   cartesia - Cartesia, secret CARTESIA_API_KEY
 # Runs only when you press "Run workflow" in the Actions tab.
 on:
   workflow_dispatch:
+    inputs:
+      provider:
+        description: Which voices to make
+        type: choice
+        options: [fish, cartesia]
+        default: fish
 
 permissions:
   contents: write
@@ -12,26 +20,36 @@ permissions:
 jobs:
   voices:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Make the voices with Cartesia
+      - name: Make the voices
         env:
+          FISH_AUDIO_API_KEY: ${{ secrets.FISH_AUDIO_API_KEY }}
+          FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
           CARTESIA_API_KEY: ${{ secrets.CARTESIA_API_KEY }}
         run: |
-          python3 tools/cartesia_voices.py v8-whistle-town/voices/lines.json
-          python3 - <<'PY'
+          P=${{ inputs.provider }}; D=v8-whistle-town/voices/$P
+          rm -rf "$D"
+          if [ "$P" = fish ]; then
+            python3 tools/fish_voices.py v8-whistle-town/voices/lines.json "$D"
+          else
+            python3 tools/cartesia_voices.py v8-whistle-town/voices/lines.json
+          fi
+          python3 - "$D" "$P" <<'PY'
           import json, sys
-          s = json.load(open('v8-whistle-town/voices/cartesia/status.json'))
-          if not s['key_present']: sys.exit('The CARTESIA_API_KEY secret is missing in this repo.')
+          d, p = sys.argv[1:3]
+          s = json.load(open(d + '/status.json'))
+          if not s['key_present']:
+              sys.exit({'fish': 'The FISH_AUDIO_API_KEY secret is missing in this repo.', 'cartesia': 'The CARTESIA_API_KEY secret is missing in this repo.'}[p])
           bad = {k: v for k, v in s['results'].items() if v != 'ok'}
-          if bad: sys.exit('Cartesia failed for: ' + json.dumps(bad))
+          if bad: sys.exit(p + ' failed for: ' + json.dumps(bad))
           print('all', len(s['results']), 'voice lines made')
           PY
       - name: Commit the MP3s
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898+github-actions[bot]@users.noreply.github.com"
-          git add v8-whistle-town/voices/cartesia
-          git diff --cached --quiet || git commit -m "Whistle Town: Cartesia voice lines"
+          git add -A v8-whistle-town/voices/${{ inputs.provider }}
+          git diff --cached --quiet || git commit -m "v8: ${{ inputs.provider }} voice lines"
           for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done

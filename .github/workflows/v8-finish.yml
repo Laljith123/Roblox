@@ -13,8 +13,8 @@ on:
         description: Release tag
         default: v8-hd
       voices:
-        description: Label for the release notes (cartesia or kokoro, as used in that run)
-        default: cartesia
+        description: Label for the release notes (fish, cartesia or kokoro, as used in that run)
+        default: fish
 
 permissions:
   contents: write

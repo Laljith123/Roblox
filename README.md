@@ -45,9 +45,9 @@ A 46-second narrated short: a town where nobody may whistle, a new kid who does,
 **To make the full HD video and the release:** open the **Actions** tab, pick **v8 full HD render and release**, and press **Run workflow**.
 
 - **tag**: release name, default `v8-hd`.
-- **voices**: `cartesia` uses the MP3s made by the **v8 voices** workflow if you ran it, otherwise it makes them now with the `CARTESIA_API_KEY` secret. `kokoro` uses the free voices kept in the repo.
+- **voices**: `fish` (default) is the Fish Audio "roblox rant" voice on the free `s3-pro-free` model, with the `FISH_AUDIO_API_KEY` secret. `cartesia` uses the `CARTESIA_API_KEY` secret. Either one uses the MP3s from the **v8 voices** workflow if you ran it, otherwise it makes them during the run. `kokoro` uses the free voices kept in the repo.
 - **samples**: render quality, default 12.
 
-It renders 1098 frames at 1080x1920 and 24 fps in 20 jobs at once, checks every frame, mixes the sound to -14 LUFS, and publishes the full HD MP4, a 720x1280 phone copy, the voice MP3s and a contact sheet.
+It renders 1098 frames at 1080x1920 and 24 fps in 20 jobs at once, checks every frame, plays `music/dark-pulse.mp3` about 16 dB under the voices, mixes the sound to -14 LUFS, and publishes the full HD MP4, a 720x1280 phone copy, the voice MP3s and a contact sheet.
 
 If the render jobs finished but a later step failed, run **v8 finish from frames** with that run's ID instead of starting over.
