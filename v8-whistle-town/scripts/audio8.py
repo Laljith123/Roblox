@@ -1,15 +1,17 @@
 """Whistle Town sound: voices, original suspense score, sound effects, mix to -14 LUFS.
-usage: python3 audio8.py TIMELINE.json VOICE_DIR EXT OUT.wav"""
+usage: python3 audio8.py TIMELINE.json VOICE_DIR EXT OUT.wav [MUSIC_FILE]
+With MUSIC_FILE (the repo's music/ track) that track plays under the voices instead of the built-in score."""
 import sys, json, math, subprocess, re
 import numpy as np, soundfile as sf
 sys.path.insert(0, __import__('os').path.dirname(__file__))
 from timeline import load as load_voice
 
 TLP, VDIR, EXT, OUT = sys.argv[1:5]
+MUSIC = sys.argv[5] if len(sys.argv) > 5 and sys.argv[5] else ''
 TL = json.load(open(TLP)); LN = TL['lines']
 SR = 44100; DUR = TL['total']; N = int(SR * DUR) + SR // 10
 rng = np.random.default_rng(8)
-MUS = np.zeros((N, 2)); SFX = np.zeros((N, 2)); VOX = np.zeros((N, 2))
+MUS = np.zeros((N, 2)); HITS = np.zeros((N, 2)); SFX = np.zeros((N, 2)); VOX = np.zeros((N, 2))
 SH = {n: s for n, s in TL['shots']}
 
 def bandpass(x, lo, hi, order=4):
@@ -208,6 +210,12 @@ def riser(t0, t1, g):
     n = int((t1 - t0) * SR); u = np.arange(n) / n
     s = bandpass(noise(t1 - t0), 400, 9000) * u ** 2 + 0.3 * np.sin(2 * np.pi * np.cumsum(200 + 900 * u ** 2) / SR) * u ** 2
     add(MUS, s, t0, g)
+def riser_h(t0, t1, g):
+    global MUS
+    keep = MUS; MUS = HITS; riser(t0, t1, g); MUS = keep
+def hit_h(t, g):
+    global MUS
+    keep = MUS; MUS = HITS; hit(t, g); MUS = keep
 def lvl(t):
     if t < S('nighttower'): return 2
     if t < S('nothing'): return 3
@@ -216,24 +224,36 @@ def lvl(t):
     if t < S('awake'): return 2
     if t < S('lightsout') + 0.3: return 3
     return 0
-nb = int(DUR / bar) + 1
-for k in range(nb):
-    tb = k * bar; root, ch = PROG[k % 4]
-    if tb > end_t: break
-    L_ = lvl(tb)
-    if L_ == 0: continue
-    pad(tb, min(tb + bar + 0.3, S('lightsout') + 0.4), ch, 0.6 if L_ < 3 else 0.8)
-    for i in range(8):
-        t = tb + i * beat / 2
-        if t >= S('lightsout') + 0.3: break
-        L2 = lvl(t)
-        if L2 >= 2: pulse(t, root + (12 if i % 4 == 3 else 0), 0.35 if L2 == 2 else 0.5)
-        if L2 >= 3: hat(t + beat / 4, 0.12)
-        if L2 >= 4 and i % 2 == 0: kick(t, 0.6)
-        if L2 == 1 and i % 4 == 0: pulse(t, root - 12 + 12, 0.18)
-riser(S('whistle') - 1.2, S('whistle'), 0.25)
-riser(S('rise'), S('reveal'), 0.5)
-hit(0.0, 0.7); hit(S('thumbmove') + 0.05, 0.6); hit(S('nighttower'), 0.55); hit(S('tilt'), 0.8); hit(S('reveal'), 1.0); hit(S('lightsout') + 0.3, 1.0)
+if MUSIC:   # the chosen music track, looped, with the same loud/quiet shape as the story
+    tr, tsr = sf.read(MUSIC, always_2d=True); tr = tr[:, :2] if tr.shape[1] > 1 else np.repeat(tr, 2, 1)
+    if tsr != SR:
+        idx = np.arange(int(len(tr) * SR / tsr)) * tsr / SR
+        tr = np.stack([np.interp(idx, np.arange(len(tr)), tr[:, c]) for c in range(2)], 1)
+    reps = N // len(tr) + 1; MUS[:] = np.tile(tr, (reps, 1))[:N]
+    gmap = {0: 0.0, 1: 0.45, 2: 0.8, 3: 1.0, 4: 1.12}
+    g = np.array([gmap[lvl(i / SR)] for i in range(0, N, SR // 100)])
+    g = np.convolve(np.repeat(g, SR // 100)[:N], np.ones(SR // 5) / (SR // 5), mode='same')
+    if len(g) < N: g = np.pad(g, (0, N - len(g)), mode='edge')
+    MUS *= g[:, None]
+else:
+    nb = int(DUR / bar) + 1
+    for k in range(nb):
+        tb = k * bar; root, ch = PROG[k % 4]
+        if tb > end_t: break
+        L_ = lvl(tb)
+        if L_ == 0: continue
+        pad(tb, min(tb + bar + 0.3, S('lightsout') + 0.4), ch, 0.6 if L_ < 3 else 0.8)
+        for i in range(8):
+            t = tb + i * beat / 2
+            if t >= S('lightsout') + 0.3: break
+            L2 = lvl(t)
+            if L2 >= 2: pulse(t, root + (12 if i % 4 == 3 else 0), 0.35 if L2 == 2 else 0.5)
+            if L2 >= 3: hat(t + beat / 4, 0.12)
+            if L2 >= 4 and i % 2 == 0: kick(t, 0.6)
+            if L2 == 1 and i % 4 == 0: pulse(t, root - 12 + 12, 0.18)
+riser_h(S('whistle') - 1.2, S('whistle'), 0.25)
+riser_h(S('rise'), S('reveal'), 0.5)
+hit_h(0.0, 0.7); hit_h(S('thumbmove') + 0.05, 0.6); hit_h(S('nighttower'), 0.55); hit_h(S('tilt'), 0.8); hit_h(S('reveal'), 1.0); hit_h(S('lightsout') + 0.3, 1.0)
 
 # ------------------------------------------------------------------ mix
 def lufs(x):
@@ -242,8 +262,10 @@ def lufs(x):
                        capture_output=True, text=True).stderr
     return float(re.findall(r'I:\s+(-?[\d.]+) LUFS', r)[-1])
 duck = 1 - 0.35 * np.clip(venv, 0, 1)
-v_l = lufs(VOX); m_l = lufs(MUS); s_l = lufs(SFX)
+v_l = lufs(VOX); m_l = lufs(MUS); s_l = lufs(SFX); h_l = lufs(HITS)
 MUS *= 10 ** ((v_l - 16 - m_l) / 20)      # music 16 dB under the voices
+HITS *= 10 ** ((v_l - 13 - h_l) / 20)     # story hits and risers a little above the music bed
+MUS += HITS
 SFX *= 10 ** ((v_l - 9 - s_l) / 20)       # effects sit under the voices too
 mix = VOX + MUS * duck[:, None] + SFX * (1 - 0.3 * np.clip(venv, 0, 1))[:, None]
 fl = int(0.05 * SR); mix[:fl] *= np.linspace(0, 1, fl)[:, None]
