@@ -47,7 +47,7 @@ A 46-second narrated short: a town where nobody may whistle, a new kid who does,
 - **tag**: release name, default `v8-hd`.
 - **voices**: `fish` (default) uses Fish Audio on the free `s3-pro-free` model, with the `FISH_AUDIO_API_KEY` secret. `cartesia` uses the `CARTESIA_API_KEY` secret. Either one uses the MP3s from the **v8 voices** workflow if they were made with the same voice, otherwise it makes them during the run. `kokoro` uses the free voices kept in the repo.
 - **fish_voice**: paste the Fish Audio voice's fish.audio link (or its model ID). Needed for `fish`.
-- **music**: `reference` (default) is the reference short's background music, taken out of its sound with Demucs the first time and then kept as `music/reference-bed.mp3`. `dark-pulse` is the original song.
+- **music**: `reference` (default) is the reference short's background music. The repo keeps it only locked (`music/*.enc`), and runs unlock it with the `MUSIC_KEY` secret. The first run takes the music out of the reference sound with Demucs and saves it locked as `music/reference-bed.mp3.enc`. `dark-pulse` is the original song and needs no key.
 - **samples**: render quality, default 12.
 
 It renders 1098 frames at 1080x1920 and 24 fps in 20 jobs at once, checks every frame, plays the music about 16 dB under the voices, mixes the sound to -14 LUFS, and publishes the full HD MP4, a 720x1280 phone copy, the voice MP3s and a contact sheet.

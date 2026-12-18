@@ -5,6 +5,7 @@ set -e
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 WORK=$1; FPS=$2; OUT=$3; mkdir -p "$OUT"
 python3 "$HERE/ci/check_frames.py" "$WORK/post" "$WORK/timeline.json" "$FPS"
+[ -s "$WORK/music.mp3.enc" ] && bash "$HERE/ci/crypt.sh" dec "$WORK/music.mp3.enc" "$WORK/music.mp3"   # reference music comes locked
 MUSIC="$WORK/music.mp3"; [ -s "$MUSIC" ] || MUSIC="$HERE/../music/dark-pulse.mp3"   # older runs have no music.mp3
 python3 "$HERE/scripts/audio8.py" "$WORK/timeline.json" "$WORK/voices" mp3 "$WORK/mix.wav" "$MUSIC"
 retry() { for i in 1 2 3; do "$@" && return 0; echo "ffmpeg attempt $i failed"; sleep 5; done; return 1; }

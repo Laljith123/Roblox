@@ -4,8 +4,9 @@ name: v8 full HD render and release
 #   1. prep    - voices, timing, textures and the full Blender scene
 #   2. render  - 20 parallel jobs, each a share of the frames, in small Blender batches, then captions
 #   3. finish  - glitch check on every frame, music + sound + voices mix, MP4, phone copy, release
-# Music: "reference" takes the background music out of the reference short's sound (music/source) with
-# Demucs the first time, and saves it as music/reference-bed.mp3 (only while the repo is private).
+# Music: "reference" uses the background music of the reference short. The repo holds it only locked
+# (music/*.enc), unlocked with the MUSIC_KEY secret. The first run takes the music out of the reference
+# sound with Demucs and saves it locked as music/reference-bed.mp3.enc; later runs reuse that.
 # Runs only when you press "Run workflow" in the Actions tab.
 # If a render job fails, use "v8 finish from frames" instead of re-running failed jobs.
 on:
@@ -61,8 +62,11 @@ jobs:
         run: bash $V8/ci/voices.sh ${{ inputs.voices }} $W/voices
       - name: Music
         env:
-          REPO_PRIVATE: ${{ github.event.repository.private }}
-        run: bash $V8/ci/music.sh ${{ inputs.music }} $W/music.mp3
+          MUSIC_KEY: ${{ secrets.MUSIC_KEY }}
+        run: |
+          bash $V8/ci/music.sh ${{ inputs.music }} $W/music.mp3
+          # the reference music travels between jobs only locked
+          if [ "${{ inputs.music }}" = reference ]; then bash $V8/ci/crypt.sh enc $W/music.mp3 $W/music.mp3.enc && rm $W/music.mp3; fi
       - name: Timing from the voices
         run: python3 $V8/scripts/timeline.py $W/voices mp3 $W/timeline.json
       - name: Textures and the full scene
@@ -76,7 +80,7 @@ jobs:
           path: |
             ${{ github.workspace }}/w/scene.blend
             ${{ github.workspace }}/w/timeline.json
-            ${{ github.workspace }}/w/music.mp3
+            ${{ github.workspace }}/w/music.mp3*
             ${{ github.workspace }}/w/voices/*.mp3
 
   render:
@@ -124,6 +128,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { pattern: 'frames-*', path: '${{ github.workspace }}/w/post', merge-multiple: true }
       - name: Glitch check, mix, MP4 and phone copy
+        env:
+          MUSIC_KEY: ${{ secrets.MUSIC_KEY }}
         run: bash $V8/ci/finish.sh $W $FPS $W/out
       - uses: actions/upload-artifact@v4
         with:
