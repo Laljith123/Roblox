@@ -1,4 +1,4 @@
-name: v8 Whistle Town voices
+name: v8 voices
 
 # Makes the Cartesia voice lines for Whistle Town (v8) from v8-whistle-town/voices/lines.json
 # with the CARTESIA_API_KEY secret, and commits the MP3s to v8-whistle-town/voices/cartesia/.

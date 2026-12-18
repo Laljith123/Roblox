@@ -1,6 +1,6 @@
 #!/bin/bash
 # usage: voices.sh MODE OUTDIR   (MODE = cartesia | kokoro)
-# cartesia: use the MP3s committed by the "v8 Whistle Town voices" workflow if all are there,
+# cartesia: use the MP3s committed by the "v8 voices" workflow if all are there,
 #           otherwise make them now with the CARTESIA_API_KEY secret (not committed).
 # kokoro:   use the free Kokoro voices committed in the repo.
 set -e

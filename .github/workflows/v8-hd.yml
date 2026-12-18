@@ -1,11 +1,11 @@
-name: v8 Whistle Town full HD render and release
+name: v8 full HD render and release
 
 # Makes "Whistle Town" end to end in full HD (1080x1920, 24 fps) and publishes it as a release:
 #   1. prep    - voices, timing, textures and the full Blender scene
 #   2. render  - 20 parallel jobs, each a share of the frames, in small Blender batches, then captions
 #   3. finish  - glitch check on every frame, music + sound + voices mix, MP4, phone copy, release
 # Runs only when you press "Run workflow" in the Actions tab.
-# If a render job fails, use "v8 Whistle Town finish from frames" instead of re-running failed jobs.
+# If a render job fails, use "v8 finish from frames" instead of re-running failed jobs.
 on:
   workflow_dispatch:
     inputs:

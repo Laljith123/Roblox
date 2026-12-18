@@ -1,6 +1,6 @@
-name: v8 Whistle Town finish from frames
+name: v8 finish from frames
 
-# Use this when a "v8 Whistle Town full HD render and release" run rendered its frames but failed later
+# Use this when a "v8 full HD render and release" run rendered its frames but failed later
 # (or a render job failed and you re-rendered). It takes the frames from that run and does only the
 # glitch check, mix, MP4, phone copy and release. Runs only when you press "Run workflow".
 on:
