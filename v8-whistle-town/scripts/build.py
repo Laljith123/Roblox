@@ -668,9 +668,41 @@ CH_M = {}
 def cm(name, col, rough=0.7):
     if name not in CH_M: CH_M[name] = mat('c_' + name, col, rough)
     return CH_M[name]
-SKIN = cm('skin', (0.93, 0.80, 0.62), 0.55); BLACK = cm('black', (0.01, 0.01, 0.012), 0.3)
+SKIN = cm('skin', (0.98, 0.70, 0.48), 0.55); BLACK = cm('black', (0.01, 0.01, 0.012), 0.3)
 GLINT = mat('glint', (1, 1, 1), 0.3, emit=(1, 1, 1), estr=1.5); MOUTH = cm('mouth', (0.12, 0.03, 0.03), 0.5)
 SHOE = cm('shoe', (0.16, 0.10, 0.07))
+# ---- painted-on toy faces, matching the reference short's style:
+# small black oval eyes, thin dark brows, a thin smile line; talking opens a dark mouth with teeth and
+# tongue; a scared look swaps the ovals for big white eyes with small pupils.
+HEAD_R = 0.36
+EYEW = mat('eyewhite', (0.92, 0.92, 0.90), 0.35); BROW = cm('brow', (0.06, 0.035, 0.025), 0.6)
+TEETH = mat('teeth', (0.95, 0.94, 0.9), 0.35); TONGUE = cm('tongue', (0.75, 0.22, 0.25), 0.5)
+def face_x(y, off=0.0):
+    return math.sqrt(max(HEAD_R ** 2 - y * y, 0.0)) + off
+def face_parts(name, neck, hc):
+    for side in (1, -1):
+        y = side * 0.13
+        e = empty(name + f'_eyep{side}', (face_x(y), y, hc + 0.05), neck); e.rotation_euler = (0, 0, math.atan2(y, face_x(y)))
+        ball(name + f'_eyeo{side}', 1.0, (0.004, 0, 0), BLACK, e, scale=(0.006, 0.085, 0.095), seg=24)    # outline of the white eye
+        ball(name + f'_eyew{side}', 1.0, (0.008, 0, 0), EYEW, e, scale=(0.006, 0.075, 0.085), seg=24)
+        ball(name + f'_eye{side}', 1.0, (0.012, 0, 0), BLACK, e, scale=(0.006, 0.034, 0.058), seg=20)     # oval / pupil
+        by = side * 0.13
+        b = empty(name + f'_browp{side}', (face_x(by, 0.004), by, hc + 0.17), neck); b.rotation_euler = (0, 0, math.atan2(by, face_x(by)))
+        box(name + f'_brow{side}', (0.012, 0.11, 0.024), (0, 0, 0), BROW, b, bevel=0.008)
+    # resting smile: a thin dark curve
+    cu = bpy.data.curves.new(name + '_smilec', 'CURVE'); cu.dimensions = '3D'
+    cu.bevel_depth = 0.011; cu.bevel_resolution = 2
+    sp = cu.splines.new('POLY'); n = 9; sp.points.add(n - 1)
+    for i in range(n):
+        y = -0.085 + 0.17 * i / (n - 1)
+        z = hc - 0.13 + 0.028 * (y / 0.085) ** 2
+        sp.points[i].co = (face_x(y, 0.006), y, z, 1)
+    so = bpy.data.objects.new(name + '_smile', cu); so.data.materials.append(BLACK); link(so, neck)
+    # open mouth (scaled by how open it is)
+    mo = empty(name + '_mouthp', (face_x(0, 0.0), 0, hc - 0.135), neck)
+    ball(name + '_mouth', 1.0, (0.006, 0, 0), MOUTH, mo, scale=(0.006, 0.10, 0.07), seg=24)
+    box(name + '_teeth', (0.006, 0.13, 0.024), (0.011, 0, 0.045), TEETH, mo)
+    ball(name + '_tongue', 1.0, (0.01, 0, -0.036), TONGUE, mo, scale=(0.004, 0.06, 0.026), seg=16)
 def make_char(name, shirt, pants, hair, style, scale=1.0):
     root = empty(name)
     hip = empty(name + '_hip', (0, 0, 0.9), root)
@@ -687,16 +719,10 @@ def make_char(name, shirt, pants, hair, style, scale=1.0):
         arms.append(ap)
     neck = empty(name + '_neck', (0, 0, 0.92), hip)
     hc = 0.36
-    box(name + '_head', (0.74, 0.74, 0.70), (0, 0, hc), SKIN, neck, bevel=0.06)
-    fx = 0.375
-    for side in (1, -1):
-        e = empty(name + f'_eyep{side}', (fx, side * 0.15, hc + 0.06), neck)
-        box(name + f'_eye{side}', (0.03, 0.13, 0.17), (0, 0, 0), BLACK, e)
-        box(name + f'_glint{side}', (0.02, 0.045, 0.05), (0.012, -0.025, 0.04), GLINT, e)
-        b = empty(name + f'_browp{side}', (fx + 0.005, side * 0.15, hc + 0.21), neck)
-        box(name + f'_brow{side}', (0.03, 0.19, 0.045), (0, 0, 0), hair, b)
-    mo = empty(name + '_mouthp', (fx, 0, hc - 0.17), neck)
-    box(name + '_mouth', (0.03, 0.17, 0.04), (0, 0, 0), MOUTH, mo)
+    # classic round toy head: a rounded upright cylinder with a painted-on face (reference style)
+    hd = cyl(name + '_head', HEAD_R, 0.68, (0, 0, hc), SKIN, verts=40, parent=neck)
+    bv = hd.modifiers.new('bev', 'BEVEL'); bv.width = 0.09; bv.segments = 4; bv.limit_method = 'ANGLE'
+    face_parts(name, neck, hc)
     if style == 'milo':  # beanie + scarf
         box(name + '_hairb', (0.22, 0.80, 0.5), (-0.30, 0, hc + 0.10), hair, neck, bevel=0.04)
         box(name + '_beanie', (0.80, 0.80, 0.30), (-0.01, 0, hc + 0.39), cm('beanie', (0.95, 0.45, 0.08)), neck, bevel=0.06)
@@ -708,14 +734,20 @@ def make_char(name, shirt, pants, hair, style, scale=1.0):
         box(name + '_hair', (0.80, 0.80, 0.16), (-0.02, 0, hc + 0.33), hair, neck, bevel=0.04)
         box(name + '_hairb', (0.22, 0.82, 0.6), (-0.33, 0, hc + 0.05), hair, neck, bevel=0.04)
         ball(name + '_bun', 0.2, (-0.25, 0, hc + 0.48), hair, neck)
-        for side in (1, -1):
-            box(name + f'_lens{side}', (0.02, 0.17, 0.15), (fx + 0.03, side * 0.15, hc + 0.07), cm('lens', (0.75, 0.85, 0.9), 0.05), neck)
-        box(name + '_bridge', (0.02, 0.1, 0.03), (fx + 0.03, 0, hc + 0.1), M['gold'], neck)
+        for side in (1, -1):   # round wire glasses, so her eyes show through
+            y0 = side * 0.13; cu = bpy.data.curves.new(name + f'_lensc{side}', 'CURVE'); cu.dimensions = '3D'
+            cu.bevel_depth = 0.009; cu.bevel_resolution = 2
+            sp = cu.splines.new('POLY'); sp.points.add(23); sp.use_cyclic_u = True
+            for i in range(24):
+                a_ = 2 * math.pi * i / 24; y = y0 + 0.09 * math.cos(a_)
+                sp.points[i].co = (face_x(y, 0.03), y, hc + 0.05 + 0.08 * math.sin(a_), 1)
+            lo = bpy.data.objects.new(name + f'_lens{side}', cu); lo.data.materials.append(M['gold']); link(lo, neck)
+        box(name + '_bridge', (0.015, 0.09, 0.016), (HEAD_R + 0.03, 0, hc + 0.07), M['gold'], neck)
         box(name + '_skirt', (0.62, 1.0, 0.85), (0, 0, -0.38), pants, hip, bevel=0.05)
         box(name + '_shawl', (0.58, 1.02, 0.4), (0, 0, 0.72), cm('shawl', (0.45, 0.2, 0.45)), hip, bevel=0.05)
     elif style == 'mom':
         box(name + '_hair', (0.80, 0.80, 0.18), (-0.02, 0, hc + 0.33), hair, neck, bevel=0.04)
-        box(name + '_fringe', (0.12, 0.80, 0.14), (0.36, 0, hc + 0.27), hair, neck, bevel=0.03)
+        box(name + '_fringe', (0.12, 0.80, 0.12), (0.33, 0, hc + 0.29), hair, neck, bevel=0.03)
         box(name + '_hairb', (0.22, 0.82, 0.95), (-0.33, 0, hc - 0.05), hair, neck, bevel=0.04)
         for side in (1, -1):
             box(name + f'_hairs{side}', (0.55, 0.1, 0.55), (-0.06, side * 0.40, hc + 0.06), hair, neck, bevel=0.03)

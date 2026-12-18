@@ -3,7 +3,9 @@ name: v8 full HD render and release
 # Makes "Whistle Town" end to end in full HD (1080x1920, 24 fps) and publishes it as a release:
 #   1. prep    - voices, timing, textures and the full Blender scene
 #   2. render  - 20 parallel jobs, each a share of the frames, in small Blender batches, then captions
-#   3. finish  - glitch check on every frame, music (music/dark-pulse.mp3) + sound + voices mix, MP4, phone copy, release
+#   3. finish  - glitch check on every frame, music + sound + voices mix, MP4, phone copy, release
+# Music: "reference" takes the background music out of the reference short's sound (music/source) with
+# Demucs the first time, and saves it as music/reference-bed.mp3 (only while the repo is private).
 # Runs only when you press "Run workflow" in the Actions tab.
 # If a render job fails, use "v8 finish from frames" instead of re-running failed jobs.
 on:
@@ -13,10 +15,18 @@ on:
         description: Release tag (an existing release with this tag gets its files replaced)
         default: v8-hd
       voices:
-        description: fish (Fish Audio "roblox rant" voice, FISH_AUDIO_API_KEY secret), cartesia (CARTESIA_API_KEY secret) or kokoro (free voices). Uses the MP3s from "v8 voices" if there, otherwise makes them.
+        description: fish (Fish Audio, FISH_AUDIO_API_KEY secret, voice from the box below), cartesia (CARTESIA_API_KEY secret) or kokoro (free voices). Uses the MP3s from "v8 voices" if there, otherwise makes them.
         type: choice
         options: [fish, cartesia, kokoro]
         default: fish
+      fish_voice:
+        description: Fish Audio voice - paste its fish.audio link (or model ID). Needed for fish.
+        default: ''
+      music:
+        description: reference (the music from the reference short) or dark-pulse (the original song)
+        type: choice
+        options: [reference, dark-pulse]
+        default: reference
       samples:
         description: Render samples per pixel (higher is cleaner and slower)
         default: '12'
@@ -47,7 +57,12 @@ jobs:
           FISH_AUDIO_API_KEY: ${{ secrets.FISH_AUDIO_API_KEY }}
           FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
           CARTESIA_API_KEY: ${{ secrets.CARTESIA_API_KEY }}
+          FISH_VOICE: ${{ inputs.fish_voice }}
         run: bash $V8/ci/voices.sh ${{ inputs.voices }} $W/voices
+      - name: Music
+        env:
+          REPO_PRIVATE: ${{ github.event.repository.private }}
+        run: bash $V8/ci/music.sh ${{ inputs.music }} $W/music.mp3
       - name: Timing from the voices
         run: python3 $V8/scripts/timeline.py $W/voices mp3 $W/timeline.json
       - name: Textures and the full scene
@@ -61,6 +76,7 @@ jobs:
           path: |
             ${{ github.workspace }}/w/scene.blend
             ${{ github.workspace }}/w/timeline.json
+            ${{ github.workspace }}/w/music.mp3
             ${{ github.workspace }}/w/voices/*.mp3
 
   render:

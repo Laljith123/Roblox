@@ -1,7 +1,8 @@
 #!/bin/bash
 # usage: voices.sh MODE OUTDIR   (MODE = fish | cartesia | kokoro)
-# fish:     use the MP3s committed by the "v8 voices" workflow (voices/fish) if all are there,
-#           otherwise make them now with Fish Audio and the FISH_AUDIO_API_KEY secret (not committed).
+# fish:     use the MP3s committed by the "v8 voices" workflow (voices/fish) if all are there and were made
+#           with the voice in FISH_VOICE (a fish.audio link or model ID); otherwise make them now with
+#           Fish Audio and the FISH_AUDIO_API_KEY secret (not committed).
 # cartesia: the same with voices/cartesia and the CARTESIA_API_KEY secret.
 # kokoro:   use the free Kokoro voices committed in the repo.
 set -e
@@ -11,7 +12,18 @@ have_all() { for i in $IDS; do [ -s "$1/$i.mp3" ] || return 1; done; }
 if [ "$MODE" = kokoro ]; then
   cp "$HERE"/voices/kokoro/*.mp3 "$OUT"/; echo "using the free Kokoro voices"; exit 0
 fi
-if have_all "$HERE/voices/$MODE"; then
+same_voice() {   # fish only: were the committed lines made with the voice asked for?
+  [ "$MODE" != fish ] && return 0
+  python3 - "$HERE/voices/fish/status.json" "$HERE/../tools" <<'PY'
+import json, os, sys
+sys.path.insert(0, sys.argv[2]); from fish_voices import voice_id
+want = voice_id(os.environ.get("FISH_VOICE", ""))
+try: have = json.load(open(sys.argv[1])).get("voice", "")
+except Exception: have = ""
+sys.exit(0 if want and want == have else 1)
+PY
+}
+if have_all "$HERE/voices/$MODE" && same_voice; then
   for i in $IDS; do cp "$HERE/voices/$MODE/$i.mp3" "$OUT"/; done; echo "using the committed $MODE voices"; exit 0
 fi
 if [ "$MODE" = fish ]; then

@@ -77,16 +77,52 @@ def pose(name, loc, yaw=0.0, walk=0.0, phase=0.0, arms=None, head=(0, 0), mouth=
     O(name + '_armp1').rotation_euler = (math.radians(-a[2]), -math.radians(a[0]), 0)
     O(name + '_armp-1').rotation_euler = (math.radians(a[3]), -math.radians(a[1]), 0)
     O(name + '_neck').rotation_euler = (0, math.radians(head[1]), math.radians(head[0]))
-    mo = O(name + '_mouthp')
-    if pucker > 0:
-        mo.scale = (1, 1 - 0.65 * pucker, 1 + 1.9 * pucker + mouth * 1.5)
-    else:
-        mo.scale = (1, 1 + 0.25 * smile, 1 + 3.2 * mouth)
-    mo.rotation_euler = (math.radians(smile * 8), 0, 0)
+    face(name, mouth, pucker, smile, eyes, brows)
+
+HEAD_R, HC = 0.36, 0.36
+def _fx(y, off=0.0): return math.sqrt(max(HEAD_R ** 2 - y * y, 0.0)) + off
+def _sstep(x): x = min(max(x, 0.0), 1.0); return x * x * (3 - 2 * x)
+def face(name, mouth=0.0, pucker=0.0, smile=0.0, eyes=(0, 0), brows=0.0):
+    """Painted toy face like the reference short. brows > 0.45 turns on the scared look
+    (big white eyes, small pupils); brows < 0 frowns; mouth opens a dark mouth with teeth and tongue."""
+    shock = _sstep((brows - 0.45) / 0.25)
     for side in (1, -1):
-        e = O(name + f'_eyep{side}'); e.location = (0.375, side * 0.15 + eyes[0], 0.42 + eyes[1])
-        b = O(name + f'_browp{side}'); b.location = (0.38, side * 0.15 + eyes[0] * 0.5, 0.57 + brows * 0.06 + eyes[1] * 0.4)
-        b.rotation_euler = (math.radians(side * brows * -12), 0, 0)
+        y = side * 0.13 + eyes[0]
+        e = O(name + f'_eyep{side}'); e.location = (_fx(y), y, HC + 0.05 + eyes[1])
+        e.rotation_euler = (0, 0, math.atan2(y, _fx(y)))
+        k = 0.25 + 0.75 * shock
+        O(name + f'_eyew{side}').scale = (0.006, 0.075 * k, 0.085 * k)
+        O(name + f'_eyeo{side}').scale = (0.006, 0.085 * k, 0.095 * k)
+        for part in ('_eyew', '_eyeo'): O(name + f'{part}{side}').hide_render = shock < 0.02
+        # pupil: the resting oval shrinks to a small round pupil, looking a little inward when scared
+        O(name + f'_eye{side}').scale = (0.006, 0.034 - 0.008 * shock, 0.058 - 0.026 * shock)
+        O(name + f'_eye{side}').location = (0.012, -side * 0.012 * shock, 0)
+        by = side * 0.13 + eyes[0] * 0.5
+        b = O(name + f'_browp{side}')
+        b.location = (_fx(by, 0.004), by, HC + 0.17 + max(brows, 0) * 0.05 + 0.03 * shock + eyes[1] * 0.4 - min(brows, 0) * -0.012)
+        b.rotation_euler = (math.radians(side * brows * -14), 0, math.atan2(by, _fx(by)))
+    talk = max(mouth, 0.0)
+    mo = O(name + '_mouthp'); sm = O(name + '_smile')
+    if pucker > 0.05:       # whistling: a small round "o"
+        sm.hide_render = True
+        for n_ in ('_mouth', '_tongue'): O(name + n_).hide_render = False
+        O(name + '_teeth').hide_render = True
+        mo.scale = (1, 0.42 - 0.12 * pucker, 0.55 + 0.25 * pucker + talk)
+    elif talk > 0.04 or shock > 0.5:   # open mouth (talking, or a small gasp when scared)
+        sm.hide_render = True
+        for n_ in ('_mouth', '_teeth', '_tongue'): O(name + n_).hide_render = False
+        op = max(talk, 0.18 * shock)
+        mo.scale = (1, 0.85 + 0.2 * smile - 0.2 * shock, 0.35 + 1.9 * op)
+        O(name + '_teeth').hide_render = op < 0.12
+    elif brows < -0.3:       # frowning, mouth shut: a short straight dark line instead of the smile
+        sm.hide_render = True
+        O(name + '_mouth').hide_render = False
+        for n_ in ('_teeth', '_tongue'): O(name + n_).hide_render = True
+        mo.scale = (1, 0.7, 0.2)
+    else:                    # resting thin smile
+        sm.hide_render = False
+        for n_ in ('_mouth', '_teeth', '_tongue'): O(name + n_).hide_render = True
+    mo.location = (_fx(0), 0, HC - 0.135)
 
 def hide_all_chars():
     for c in CHARS: show_char(c, False)
