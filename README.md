@@ -46,7 +46,7 @@ A 46-second narrated short: a town where nobody may whistle, a new kid who does,
 
 - **tag**: release name, default `v8-hd`.
 - **voices**: `fish` (default) uses Fish Audio on the free `s3-pro-free` model, with the `FISH_AUDIO_API_KEY` secret. `cartesia` uses the `CARTESIA_API_KEY` secret. Either one uses the MP3s from the **v8 voices** workflow if they were made with the same voice, otherwise it makes them during the run. `kokoro` uses the free voices kept in the repo.
-- **fish_voice**: paste the Fish Audio voice's fish.audio link (or its model ID). Needed for `fish`.
+- **fish_voice**: the Fish Audio voice, as its fish.audio link or model ID. It's already set to the "roblox rant" voice (`5355e61fa47849b4bac5a3417837eb58`), so you can leave it as it is.
 - **music**: `reference` (default) is the reference short's background music. The repo keeps it only locked (`music/*.enc`), and runs unlock it with the `MUSIC_KEY` secret. The first run takes the music out of the reference sound with Demucs and saves it locked as `music/reference-bed.mp3.enc`. `dark-pulse` is the original song and needs no key.
 - **samples**: render quality, default 12.
 

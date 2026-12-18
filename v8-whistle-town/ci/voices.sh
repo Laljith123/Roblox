@@ -16,8 +16,8 @@ same_voice() {   # fish only: were the committed lines made with the voice asked
   [ "$MODE" != fish ] && return 0
   python3 - "$HERE/voices/fish/status.json" "$HERE/../tools" <<'PY'
 import json, os, sys
-sys.path.insert(0, sys.argv[2]); from fish_voices import voice_id
-want = voice_id(os.environ.get("FISH_VOICE", ""))
+sys.path.insert(0, sys.argv[2]); from fish_voices import voice_id, DEFAULT_VOICE
+want = voice_id(os.environ.get("FISH_VOICE", "")) or DEFAULT_VOICE
 try: have = json.load(open(sys.argv[1])).get("voice", "")
 except Exception: have = ""
 sys.exit(0 if want and want == have else 1)

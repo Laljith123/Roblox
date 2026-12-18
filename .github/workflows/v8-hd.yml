@@ -21,8 +21,8 @@ on:
         options: [fish, cartesia, kokoro]
         default: fish
       fish_voice:
-        description: Fish Audio voice - paste its fish.audio link (or model ID). Needed for fish.
-        default: ''
+        description: Fish Audio voice - its fish.audio link or model ID. The default is the "roblox rant" voice.
+        default: '5355e61fa47849b4bac5a3417837eb58'
       music:
         description: reference (the music from the reference short) or dark-pulse (the original song)
         type: choice

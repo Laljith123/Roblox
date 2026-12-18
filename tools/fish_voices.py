@@ -5,7 +5,8 @@ LINES.json is the same lines file the Cartesia tool uses ({"lines": [{"id", "tex
 the voice ids in it are ignored: every line uses one Fish Audio voice.
 Environment:
   FISH_AUDIO_API_KEY (or FISH_API_KEY)  the API key, from a GitHub Actions secret; never printed
-  FISH_VOICE      the voice: its model ID, or the link to its page on fish.audio (required)
+  FISH_VOICE      the voice: its model ID, or the link to its page on fish.audio
+                  (default: the "roblox rant" voice, 5355e61fa47849b4bac5a3417837eb58)
   FISH_MODEL      TTS model (default s3-pro-free)
   FISH_SPEED      speaking speed for lines marked "fast" (default 1.1; other lines 1.0)
 Writes ID.mp3 for each line and status.json ({"key_present", "voice", "model", "results": {id: "ok" | "error ..."}}).
@@ -18,7 +19,8 @@ def voice_id(v):
     """A fish.audio voice link or a bare model ID -> the 32-character model ID ('' if none)."""
     m = re.findall(r"[0-9a-f]{32}", (v or "").lower())
     return m[-1] if m else ""
-VOICE = voice_id(os.environ.get("FISH_VOICE") or os.environ.get("FISH_VOICE_ID"))
+DEFAULT_VOICE = "5355e61fa47849b4bac5a3417837eb58"   # "roblox rant", the default voice for the shorts
+VOICE = voice_id(os.environ.get("FISH_VOICE") or os.environ.get("FISH_VOICE_ID")) or DEFAULT_VOICE
 MODEL = os.environ.get("FISH_MODEL") or "s3-pro-free"
 FAST = float(os.environ.get("FISH_SPEED") or 1.1)
 
