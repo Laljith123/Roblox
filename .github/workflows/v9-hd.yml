@@ -1,0 +1,167 @@
+name: v9 full HD render and release
+
+# Makes the v9 short end to end in full HD (1080x1920, 24 fps) and publishes it as a release:
+#   1. prep    - voices, timing, textures and the full Blender scene
+#   2. render  - 20 parallel jobs, each a share of the frames, in small Blender batches, then captions
+#   3. handcheck - no hand or arm passes through a snowman, a kid or the giant's hand (beside the render)
+#   4. finish  - glitch check on every frame, music + sound + voices mix, MP4, phone copy, release
+# Music: "reference" is the locked background music already in the repo (music/*.enc, unlocked with the
+# MUSIC_KEY secret), "dark-pulse" the original song, "score" the built-in music-box waltz.
+# Runs only when you press "Run workflow" in the Actions tab.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (an existing release with this tag gets its files replaced)
+        default: v9-hd
+      voices:
+        description: fish (Fish Audio, FISH_AUDIO_API_KEY secret, voice from the box below), cartesia (CARTESIA_API_KEY secret) or kokoro (free voices). Makes the voice lines in this run.
+        type: choice
+        options: [fish, cartesia, kokoro]
+        default: fish
+      fish_voice:
+        description: Fish Audio voice - its fish.audio link or model ID. The default is the "roblox rant" voice.
+        default: '5355e61fa47849b4bac5a3417837eb58'
+      music:
+        description: reference (the locked reference music), dark-pulse (the original song) or score (built-in music-box waltz)
+        type: choice
+        options: [reference, dark-pulse, score]
+        default: reference
+      samples:
+        description: Render samples per pixel (higher is cleaner and slower)
+        default: '12'
+
+permissions:
+  contents: write
+
+env:
+  V9: v9
+  W: ${{ github.workspace }}/w
+  FPS: '24'
+  BLENDER_LIBS: libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1
+
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Install tools
+        run: |
+          bash $V9/ci/apt.sh ffmpeg $BLENDER_LIBS
+          bash $V9/ci/pip.sh bpy==5.0.1 numpy pillow soundfile
+      - name: Voices
+        env:
+          FISH_AUDIO_API_KEY: ${{ secrets.FISH_AUDIO_API_KEY }}
+          FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
+          CARTESIA_API_KEY: ${{ secrets.CARTESIA_API_KEY }}
+          FISH_VOICE: ${{ inputs.fish_voice }}
+        run: bash $V9/ci/voices.sh ${{ inputs.voices }} $W/voices
+      - name: Music
+        env:
+          MUSIC_KEY: ${{ secrets.MUSIC_KEY }}
+        run: |
+          if [ "${{ inputs.music }}" = score ]; then echo "music: built-in score"; exit 0; fi
+          bash $V9/ci/music.sh ${{ inputs.music }} $W/music.mp3
+          # the reference music travels between jobs only locked
+          if [ "${{ inputs.music }}" = reference ]; then bash $V9/ci/crypt.sh enc $W/music.mp3 $W/music.mp3.enc && rm $W/music.mp3; fi
+      - name: Timing from the voices
+        run: python3 $V9/scripts/timeline.py $W/voices mp3 $W/timeline.json
+      - name: Textures and the full scene
+        run: |
+          python3 $V9/scripts/textures.py $W/tex
+          sh $V9/scripts/assemble.sh
+          TEX=$W/tex BLEND=$W/scene.blend python3 $V9/scripts/build.py
+          ls -la $W
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prep
+          path: |
+            ${{ github.workspace }}/w/scene.blend
+            ${{ github.workspace }}/w/scene_meta.json
+            ${{ github.workspace }}/w/scene_flakes.npy
+            ${{ github.workspace }}/w/timeline.json
+            ${{ github.workspace }}/w/music.mp3*
+            ${{ github.workspace }}/w/voices/*.mp3
+
+  render:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Install Blender (bpy)
+        run: |
+          bash $V9/ci/apt.sh $BLENDER_LIBS
+          bash $V9/ci/pip.sh bpy==5.0.1 numpy pillow soundfile
+      - uses: actions/download-artifact@v4
+        with: { name: prep, path: '${{ github.workspace }}/w' }
+      - name: Render this chunk's frames and add captions
+        run: bash $V9/ci/render_chunk.sh $W ${{ matrix.chunk }} 20 $FPS 1080 1920 ${{ inputs.samples }} 12
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.chunk }}
+          path: |
+            ${{ github.workspace }}/w/post/*.jpg
+            ${{ github.workspace }}/w/post/*.json
+          compression-level: 0
+
+  handcheck:
+    # hands and arms passing through snowmen, other kids or the giant's hand, checked on every frame (no rendering)
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Install Blender (bpy)
+        run: |
+          bash $V9/ci/apt.sh $BLENDER_LIBS
+          bash $V9/ci/pip.sh bpy==5.0.1 numpy pillow soundfile
+      - uses: actions/download-artifact@v4
+        with: { name: prep, path: '${{ github.workspace }}/w' }
+      - name: Check every frame for hands passing through things
+        run: python3 $V9/scripts/clipcheck.py -- $W/scene.blend $W/timeline.json $FPS $W/handcheck.json
+
+  finish:
+    needs: [prep, render, handcheck]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Install tools
+        run: |
+          bash $V9/ci/apt.sh ffmpeg zip
+          bash $V9/ci/pip.sh numpy pillow soundfile
+      - uses: actions/download-artifact@v4
+        with: { name: prep, path: '${{ github.workspace }}/w' }
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'frames-*', path: '${{ github.workspace }}/w/post', merge-multiple: true }
+      - name: Glitch check, mix, MP4 and phone copy
+        env:
+          MUSIC_KEY: ${{ secrets.MUSIC_KEY }}
+          NOMUSIC: ${{ inputs.music == 'score' && '1' || '' }}
+          MIA_PITCH: ${{ inputs.voices == 'kokoro' && '1.15' || '1.25' }}
+          THEO_PITCH: ${{ inputs.voices == 'kokoro' && '1.3' || '1.35' }}
+          GIANT_PITCH: '0.84'
+        run: bash $V9/ci/finish.sh $W $FPS $W/out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: ${{ github.workspace }}/w/out/*
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: bash $V9/ci/release.sh "$TAG" $W/out "${{ inputs.voices }}" "${{ github.run_number }}"
