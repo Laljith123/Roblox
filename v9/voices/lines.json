@@ -1,0 +1,132 @@
+{
+ "out_dir": "v9/voices/fish",
+ "model": "sonic-latest",
+ "lines": [
+  {
+   "id": "N1",
+   "voice": "",
+   "text": "In this town... the snowmen blink.",
+   "speed": "fast"
+  },
+  {
+   "id": "N2",
+   "voice": "",
+   "text": "Every winter, a giant comes to count them.",
+   "speed": "fast"
+  },
+  {
+   "id": "N3",
+   "voice": "",
+   "text": "Always one hundred. Never one more. Never one less.",
+   "speed": "fast"
+  },
+  {
+   "id": "N4",
+   "voice": "",
+   "text": "And nobody asks where the new ones come from.",
+   "speed": "fast"
+  },
+  {
+   "id": "N5",
+   "voice": "",
+   "text": "Then Mia's little brother snuck out at midnight to build one.",
+   "speed": "fast"
+  },
+  {
+   "id": "N6",
+   "voice": "",
+   "text": "He never came back.",
+   "speed": "fast"
+  },
+  {
+   "id": "N7",
+   "voice": "",
+   "text": "The next morning, there were one hundred snowmen again. And one of them wore his hat.",
+   "speed": "fast"
+  },
+  {
+   "id": "M1",
+   "voice": "",
+   "text": "Theo?",
+   "speed": "fast"
+  },
+  {
+   "id": "N8",
+   "voice": "",
+   "text": "It blinked.",
+   "speed": "fast"
+  },
+  {
+   "id": "N9",
+   "voice": "",
+   "text": "That night, Mia hugged him to keep him warm. And the snow began to melt.",
+   "speed": "fast"
+  },
+  {
+   "id": "N10",
+   "voice": "",
+   "text": "Then every light in town went out.",
+   "speed": "fast"
+  },
+  {
+   "id": "G1",
+   "voice": "",
+   "text": "Ninety-seven. Ninety-eight. Ninety-nine.",
+   "speed": "fast"
+  },
+  {
+   "id": "N11",
+   "voice": "",
+   "text": "His finger stopped at them.",
+   "speed": "fast"
+  },
+  {
+   "id": "G2",
+   "voice": "",
+   "text": "One short.",
+   "speed": "fast"
+  },
+  {
+   "id": "N12",
+   "voice": "",
+   "text": "Theo was melting. So Mia rolled in the snow, and took his place.",
+   "speed": "fast"
+  },
+  {
+   "id": "G3",
+   "voice": "",
+   "text": "One hundred.",
+   "speed": "fast"
+  },
+  {
+   "id": "N13",
+   "voice": "",
+   "text": "The giant smiled. And Theo ran home.",
+   "speed": "fast"
+  },
+  {
+   "id": "N14",
+   "voice": "",
+   "text": "In the morning, he found a new snowman in the yard.",
+   "speed": "fast"
+  },
+  {
+   "id": "T1",
+   "voice": "",
+   "text": "Mia?",
+   "speed": "fast"
+  },
+  {
+   "id": "N15",
+   "voice": "",
+   "text": "In this town... the snowmen blink.",
+   "speed": "fast"
+  },
+  {
+   "id": "G4",
+   "voice": "",
+   "text": "See you next winter.",
+   "speed": "fast"
+  }
+ ]
+}
