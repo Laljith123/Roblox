@@ -217,7 +217,7 @@ def s_melt(lt, d):
     set_cam(lerp(mid + Vector((0.2, -5.6, 0.3)), mid + Vector((0.1, -4.6, 0.25)), ease(lt / d)), mid, 24, 8)
     fill(mid + Vector((1, -4, 3)), mid, 350)
     rimlight((1.2, 11, 5), mid, 350)
-    flakes(T)
+    flakes(T, near=1.6)
 
 def s_runhome(lt, d):
     set_env('dark'); no_sm()
@@ -251,8 +251,8 @@ def s_blink3(lt, d):
     pose('miap', YM, -90, arms=(0, 0, -25, -25), brows=0.6, snow=1.0, eyes=(0, -0.4), blink=blinkf(T, tb, 0.26))
     pose('theo', YM + Vector((-0.7, -1.6, 0)), 66, brows=0.6, head=(0, 8), arms=(5, 5, 0, 0))
     h = head_pos('miap')
-    c = h + lerp(Vector((0.5, -3.4, 0.15)), Vector((0.3, -2.4, 0.1)), eout(lt / d))
-    set_cam(c, h + Vector((0, 0, 0.1)), 45, 4.0, focus=(h - c).length)
+    c = h + lerp(Vector((0.5, -3.6, 0.1)), Vector((0.3, -2.7, 0.05)), eout(lt / d))
+    set_cam(c, h + Vector((0, 0, -0.55)), 45, 4.0, focus=(h - c).length)
 
 def s_hook(lt, d):
     # intro: the giant leans over the north roofs and taps a snowman on the head
